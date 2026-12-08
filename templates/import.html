@@ -1,0 +1,114 @@
+{% extends "layout.html" %}
+{% block title %}Import Data — MenuEngine AI{% endblock %}
+
+{% block main %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="mb-1">Import Restaurant Data</h3>
+        <p class="text-muted mb-0">Upload CSV files in order (1 → 4) on first setup. Re-upload any file later to update costs or sales.</p>
+    </div>
+    <form action="/import/sample" method="post">
+        <button type="submit" class="btn btn-outline-primary">
+            Load Sample Restaurant Data
+        </button>
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Step 1: Ingredients -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">1. Ingredients</h5>
+                    <span class="badge bg-{{ 'success' if counts.ingredients > 0 else 'secondary' }}">
+                        {{ counts.ingredients }} loaded
+                    </span>
+                </div>
+                <p class="small text-muted">
+                    Columns: <code>name, unit, unit_cost</code> (use base units: <code>g</code>, <code>ml</code>, <code>pcs</code>).
+                    <a href="/download-sample/ingredients.csv">Download sample</a>
+                </p>
+                <form action="/import/ingredients" method="post" enctype="multipart/form-data">
+                    <input class="form-control mb-2" type="file" name="file" accept=".csv" required>
+                    <button class="btn btn-primary btn-sm" type="submit">Upload Ingredients</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Menu Items -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">2. Menu Items</h5>
+                    <span class="badge bg-{{ 'success' if counts.menu_items > 0 else 'secondary' }}">
+                        {{ counts.menu_items }} loaded
+                    </span>
+                </div>
+                <p class="small text-muted">
+                    Columns: <code>name, category, current_price, description</code>.
+                    <a href="/download-sample/menu.csv">Download sample</a>
+                </p>
+                <form action="/import/menu" method="post" enctype="multipart/form-data">
+                    <input class="form-control mb-2" type="file" name="file" accept=".csv" required>
+                    <button class="btn btn-primary btn-sm" type="submit">Upload Menu</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Recipes / Cost Sheets -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">3. Recipes (Cost Sheets)</h5>
+                    <span class="badge bg-{{ 'success' if counts.recipes > 0 else 'secondary' }}">
+                        {{ counts.recipes }} lines loaded
+                    </span>
+                </div>
+                <p class="small text-muted">
+                    Columns: <code>menu_item_name, ingredient_name, quantity</code>. Requires Steps 1 &amp; 2 first.
+                    <a href="/download-sample/recipes.csv">Download sample</a>
+                </p>
+                {% set can_upload_recipes = counts.ingredients > 0 and counts.menu_items > 0 %}
+                <form action="/import/recipes" method="post" enctype="multipart/form-data">
+                    <input class="form-control mb-2" type="file" name="file" accept=".csv" required {{ 'disabled' if not can_upload_recipes }}>
+                    <button class="btn btn-primary btn-sm" type="submit" {{ 'disabled' if not can_upload_recipes }}>Upload Recipes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Sales Logs -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">4. Sales Log</h5>
+                    <span class="badge bg-{{ 'success' if counts.sales > 0 else 'secondary' }}">
+                        {{ counts.sales }} records loaded
+                    </span>
+                </div>
+                <p class="small text-muted">
+                    Columns: <code>menu_item_name, units_sold, period_start, period_end</code> (YYYY-MM-DD). Requires Step 2 first.
+                    <a href="/download-sample/sales.csv">Download sample</a>
+                </p>
+                {% set can_upload_sales = counts.menu_items > 0 %}
+                <form action="/import/sales" method="post" enctype="multipart/form-data">
+                    <input class="form-control mb-2" type="file" name="file" accept=".csv" required {{ 'disabled' if not can_upload_sales }}>
+                    <button class="btn btn-primary btn-sm" type="submit" {{ 'disabled' if not can_upload_sales }}>Upload Sales</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if counts.menu_items > 0 %}
+<div class="mt-4 text-end">
+    <a href="/" class="btn btn-success">Go to Menu Engineering Dashboard →</a>
+</div>
+{% endif %}
+{% endblock %}

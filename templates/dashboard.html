@@ -1,0 +1,329 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard — MenuEngine AI{% endblock %}
+
+{% block main %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h3 class="mb-0">Menu Engineering Dashboard</h3>
+    <a href="/import" class="btn btn-outline-secondary btn-sm">Upload / Update CSVs</a>
+</div>
+
+{% if not analysis.categories %}
+    <div class="card shadow-sm text-center p-5">
+        <h5>No menu data yet</h5>
+        <p class="text-muted">Upload your CSV files or load sample data to see food costs, margins, and Menu Engineering quadrants.</p>
+        <div>
+            <a href="/import" class="btn btn-primary">Go to Import Page</a>
+        </div>
+    </div>
+{% else %}
+
+        <!-- Date Range Filter -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-2">
+            <form action="/" method="get" class="d-flex flex-wrap align-items-end gap-2">
+                <div>
+                    <label class="form-label small mb-1">From Date</label>
+                    <input class="form-control form-control-sm" type="date" name="start_date" value="{{ start_date }}" required>
+                </div>
+                <div>
+                    <label class="form-label small mb-1">To Date</label>
+                    <input class="form-control form-control-sm" type="date" name="end_date" value="{{ end_date }}" required>
+                </div>
+                <button type="submit" class="btn btn-dark btn-sm">Apply Filter</button>
+                {% if start_date or end_date %}
+                    <a href="/" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    <span class="small text-muted ms-2">
+                        Showing sales from <strong>{{ start_date }}</strong> to <strong>{{ end_date }}</strong>
+                    </span>
+                {% else %}
+                    <span class="small text-muted ms-2">Showing all uploaded sales periods</span>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm p-3">
+                <div class="small text-muted">Total Revenue</div>
+                <div class="fs-4 fw-bold">{{ analysis.summary.total_revenue | money(currency) }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm p-3">
+                <div class="small text-muted">Gross Profit</div>
+                <div class="fs-4 fw-bold text-success">{{ analysis.summary.gross_profit | money(currency) }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm p-3">
+                <div class="small text-muted">Overall Food Cost %</div>
+                <div class="fs-4 fw-bold {{ 'text-danger' if analysis.summary.overall_fc_pct > target_fc_pct else 'text-success' }}">
+                    {{ analysis.summary.overall_fc_pct }}%
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm p-3">
+                <div class="small text-muted">Units Sold</div>
+                <div class="fs-4 fw-bold">{{ analysis.summary.total_units }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Run AI Optimization Bar -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap align-items-end justify-content-between gap-3">
+            <form action="/optimize" method="post" class="d-flex flex-wrap align-items-end gap-2">
+                <input type="hidden" name="start_date" value="{{ start_date }}">
+                <input type="hidden" name="end_date" value="{{ end_date }}">
+                <div>
+                    <label class="form-label small mb-1">Target Food Cost %</label>
+                    <input class="form-control form-control-sm" type="number" step="0.5" name="target_fc_pct" value="{{ target_fc_pct }}" style="width: 120px;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Generate AI Updated Menu</button>
+            </form>
+            {% if revisions %}
+                <div class="small">
+                    <span class="text-muted me-2">Latest Revision:</span>
+                    <a href="/review/{{ revisions[0].id }}">Review #{{ revisions[0].id }} ({{ revisions[0].status }})</a>
+                    {% if revisions[0].status == 'published' %}
+                        | <a href="/updated-menu/{{ revisions[0].id }}">View Menu</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Menu Engineering Matrix Chart -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="mb-0">Menu Engineering Matrix</h5>
+                <div class="small text-muted">Popularity (Menu Mix %) vs. Profitability (Contribution Margin)</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <label for="categorySelect" class="small text-muted mb-0">Category:</label>
+                <select id="categorySelect" class="form-select form-select-sm" style="width: auto;">
+                    {% for category in analysis.categories.keys() %}
+                        <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="card-body">
+            <div style="position: relative; height: 360px;">
+                <canvas id="matrixChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <!-- Category Tables -->
+    {% for category, data in analysis.categories.items() %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ category }}</h5>
+                <span class="small text-muted">
+                    Avg CM: {{ data.benchmarks.avg_cm | money(currency) }} |
+                    Mix Threshold: {{ data.benchmarks.popularity_threshold_pct }}% |
+                    Category FC: {{ data.benchmarks.category_fc_pct }}%
+                </span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item</th>
+                            <th class="text-end">Price</th>
+                            <th class="text-end">Food Cost</th>
+                            <th class="text-end">FC %</th>
+                            <th class="text-end">Margin</th>
+                            <th class="text-end">Sold</th>
+                            <th class="text-end">Mix %</th>
+                            <th class="text-center">Quadrant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in data["items"] %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.name }}</strong>
+                                    {% if item.missing_recipe %}
+                                        <span class="badge bg-warning text-dark ms-1">No Recipe</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">{{ item.current_price | money(currency) }}</td>
+                                <td class="text-end">{{ item.food_cost | money(currency) }}</td>
+                                <td class="text-end">{{ item.food_cost_pct }}%</td>
+                                <td class="text-end">{{ item.contribution_margin | money(currency) }}</td>
+                                <td class="text-end">{{ item.units_sold }}</td>
+                                <td class="text-end">{{ item.menu_mix_pct }}%</td>
+                                <td class="text-center">
+                                    {% set badge = {'Star': 'success', 'Puzzle': 'info', 'Plowhorse': 'warning text-dark', 'Dog': 'danger'}.get(item.quadrant, 'secondary') %}
+                                    <span class="badge bg-{{ badge }}">{{ item.quadrant }}</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if analysis.categories %}
+<script id="menu-analysis-data" type="application/json">
+    {{ analysis.categories | tojson }}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const categoriesData = JSON.parse(
+        document.getElementById("menu-analysis-data").textContent
+    );
+    const currency = {{ currency | tojson }};
+    const selectEl = document.getElementById("categorySelect");
+    const ctx = document.getElementById("matrixChart").getContext("2d");
+
+    const quadrantStyles = {
+        Star:      { color: "#198754", label: "Stars (High Margin, High Pop)" },
+        Puzzle:    { color: "#0dcaf0", label: "Puzzles (High Margin, Low Pop)" },
+        Plowhorse: { color: "#ffc107", label: "Plowhorses (Low Margin, High Pop)" },
+        Dog:       { color: "#dc3545", label: "Dogs (Low Margin, Low Pop)" },
+        "No Sales":{ color: "#6c757d", label: "No Sales" }
+    };
+
+    // Custom plugin to draw dashed benchmark crosshairs & corner labels
+    const quadrantPlugin = {
+        id: "quadrantLines",
+        beforeDatasetsDraw(chart, args, opts) {
+            const { ctx, chartArea: { left, right, top, bottom }, scales: { x, y } } = chart;
+            const xPos = x.getPixelForValue(opts.popThreshold);
+            const yPos = y.getPixelForValue(opts.avgCm);
+
+            ctx.save();
+            ctx.strokeStyle = "rgba(33, 37, 41, 0.35)";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 6]);
+
+            // Vertical popularity threshold line
+            if (xPos >= left && xPos <= right) {
+                ctx.beginPath();
+                ctx.moveTo(xPos, top);
+                ctx.lineTo(xPos, bottom);
+                ctx.stroke();
+            }
+
+            // Horizontal average contribution margin line
+            if (yPos >= top && yPos <= bottom) {
+                ctx.beginPath();
+                ctx.moveTo(left, yPos);
+                ctx.lineTo(right, yPos);
+                ctx.stroke();
+            }
+
+            // Corner quadrant labels
+            ctx.setLineDash([]);
+            ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+            ctx.fillStyle = "rgba(108, 117, 125, 0.7)";
+
+            ctx.textAlign = "left";
+            ctx.fillText("PUZZLES", left + 8, top + 16);
+            ctx.fillText("DOGS", left + 8, bottom - 8);
+
+            ctx.textAlign = "right";
+            ctx.fillText("STARS", right - 8, top + 16);
+            ctx.fillText("PLOWHORSES", right - 8, bottom - 8);
+
+            ctx.restore();
+        }
+    };
+
+    let matrixChart = null;
+
+    function renderCategoryChart(categoryName) {
+        const cat = categoriesData[categoryName];
+        if (!cat) return;
+
+        const avgCm = cat.benchmarks.avg_cm;
+        const popThreshold = cat.benchmarks.popularity_threshold_pct;
+
+        // Group items by quadrant for color-coded legend entries
+        const grouped = {};
+        let maxMix = popThreshold;
+        let maxCm = avgCm;
+
+        cat.items.forEach(item => {
+            const q = item.quadrant || "No Sales";
+            if (!grouped[q]) grouped[q] = [];
+            grouped[q].push({
+                x: item.menu_mix_pct,
+                y: item.contribution_margin,
+                name: item.name,
+                price: item.current_price,
+                fcPct: item.food_cost_pct,
+                units: item.units_sold,
+                quadrant: q
+            });
+            if (item.menu_mix_pct > maxMix) maxMix = item.menu_mix_pct;
+            if (item.contribution_margin > maxCm) maxCm = item.contribution_margin;
+        });
+
+        const datasets = Object.keys(quadrantStyles)
+            .filter(q => grouped[q] && grouped[q].length > 0)
+            .map(q => ({
+                label: quadrantStyles[q].label,
+                data: grouped[q],
+                backgroundColor: quadrantStyles[q].color,
+                borderColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 8,
+                pointHoverRadius: 11
+            }));
+
+        if (matrixChart) {
+            matrixChart.destroy();
+        }
+
+        matrixChart = new Chart(ctx, {
+            type: "scatter",
+            data: { datasets },
+            plugins: [quadrantPlugin],
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    quadrantLines: { avgCm, popThreshold },
+                    legend: { position: "bottom" },
+                    tooltip: {
+                        callbacks: {
+                            label(context) {
+                                const p = context.raw;
+                                return [
+                                    `${p.name} (${p.quadrant})`,
+                                    `Mix: ${p.x}%  |  Sold: ${p.units}`,
+                                    `Margin: ${currency} ${p.y.toFixed(2)}  |  FC: ${p.fcPct}%`
+                                ];
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: "Menu Mix % (Popularity)" },
+                        beginAtZero: true,
+                        suggestedMax: Math.ceil(maxMix * 1.15)
+                    },
+                    y: {
+                        title: { display: true, text: `Contribution Margin (${currency})` },
+                        beginAtZero: true,
+                        suggestedMax: Math.ceil(maxCm * 1.15)
+                    }
+                }
+            }
+        });
+    }
+
+    selectEl.addEventListener("change", () => renderCategoryChart(selectEl.value));
+    renderCategoryChart(selectEl.value);
+</script>
+{% endif %}
+{% endblock %}

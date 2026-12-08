@@ -1,0 +1,5 @@
+Flask
+cs50
+google-genai
+pydantic
+python-dotenv
