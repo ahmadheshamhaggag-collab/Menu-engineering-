@@ -253,3 +253,34 @@ def import_sales_csv(db, user_id, file_stream):
         imported += 1
 
     return {"imported": imported, "warnings": warnings, "error": None}
+
+
+def get_import_status(db, user_id):
+    """Return current row counts for each upload step to guide import.html."""
+    ing_count = db.execute(
+        "SELECT COUNT(*) AS n FROM ingredients WHERE user_id = ?", user_id
+    )[0]["n"]
+    menu_count = db.execute(
+        "SELECT COUNT(*) AS n FROM menu_items WHERE user_id = ?", user_id
+    )[0]["n"]
+    recipe_count = db.execute(
+        """
+        SELECT COUNT(*) AS n
+        FROM recipes r
+        JOIN menu_items m ON r.menu_item_id = m.id
+        WHERE m.user_id = ?
+        """,
+        user_id,
+    )[0]["n"]
+    sales_count = db.execute(
+        "SELECT COUNT(*) AS n FROM sales_logs WHERE user_id = ?", user_id
+    )[0]["n"]
+
+    return {
+        "ingredients": ing_count,
+        "menu_items": menu_count,
+        "recipes": recipe_count,
+        "sales_logs": sales_count,
+        "ready_for_recipes": ing_count > 0 and menu_count > 0,
+        "ready_for_sales": menu_count > 0,
+    }
