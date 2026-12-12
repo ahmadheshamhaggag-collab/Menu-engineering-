@@ -22,6 +22,7 @@ from csv_helpers import (
     import_menu_csv,
     import_recipes_csv,
     import_sales_csv,
+    get_import_status,
 )
 from engine import calculate_menu_engineering
 from helpers import (
@@ -186,6 +187,7 @@ def dashboard():
 @login_required
 def import_page():
     counts = get_data_counts(db, session["user_id"])
+    status = get_import_status(db, session["user_id"])
     return render_template("import.html", counts=counts)
 
 
