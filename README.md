@@ -1,5 +1,5 @@
 # MenuEngine AI — Restaurant Menu Engineering & AI Pricing Optimizer
-#### Video Demo: <URL HERE>
+#### Video Demo: https://youtu.be/VcGgTRNz6_w?si=Po5Vu5tcA_qni73s
 #### Live Deployment: [https://menu-engineering-ki9i.onrender.com](https://menu-engineering-ki9i.onrender.com)
 
 ## Description
@@ -53,3 +53,8 @@ Traditional restaurant pricing often relies on intuition or blanket markups with
 │   └── updated_menu.html   # Published menu view with category grouping and CSV export
 └── uploads/
     └── sample_data/        # Sample ingredients.csv, menu.csv, recipes.csv, and sales.csv files
+
+## Acknowledgments & AI Attribution
+
+* **CS50x:** Built as my final project for Harvard's CS50x (2026).
+* **AI Tools Disclosure:** In accordance with CS50x's Academic Honesty Policy, **Google Gemini** was used during development as a pair-programming and debugging assistant for architectural planning, Pydantic/Gemini API integration, CSV validation edge cases, Chart.js visualization setup, and `README.md` drafting. **ElevenLabs** was used to generate the voiceover narration from my written walkthrough script for the demo video.

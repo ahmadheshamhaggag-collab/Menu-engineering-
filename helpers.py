@@ -1,3 +1,14 @@
+"""
+MenuEngine AI — CS50x Final Project
+Author: Ahmad Hesham Haggag
+
+AI Attribution:
+Google Gemini was used as a development assistant during the creation of this file
+to help structure Flask routes, SQLite schema queries, CSV validation logic,
+Pydantic structured-output schemas, and debugging/deployment troubleshooting
+in accordance with CS50x's Academic Honesty Policy.
+"""
+
 from functools import wraps
 from flask import redirect, session
 

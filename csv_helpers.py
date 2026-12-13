@@ -1,3 +1,17 @@
+"""
+MenuEngine AI — CS50x Final Project
+Author: Ahmad Hesham Haggag
+
+AI Attribution:
+Google Gemini was used as a development assistant during the creation of this file
+to help structure Flask routes, SQLite schema queries, CSV validation logic,
+Pydantic structured-output schemas, and debugging/deployment troubleshooting
+in accordance with CS50x's Academic Honesty Policy.
+"""
+
+# AI Attribution: Developed with assistance from Google Gemini for UTF-8 BOM handling,
+# relational foreign-key validation, and SQLite upsert logic.
+
 import csv
 import io
 from datetime import datetime
