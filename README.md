@@ -1,5 +1,5 @@
 # MenuEngine AI — Restaurant Menu Engineering & AI Pricing Optimizer
-#### Video Demo: https://youtu.be/VcGgTRNz6_w?si=Po5Vu5tcA_qni73s
+#### Video Demo: [https://youtu.be/l1qNU_3OTAM](https://youtu.be/l1qNU_3OTAM)
 #### Live Deployment: [https://menu-engineering-ki9i.onrender.com](https://menu-engineering-ki9i.onrender.com)
 
 ## Description
